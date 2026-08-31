@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Futuristic Store</title>
+    <style>
+        :root {
+            --bg: #0b0c10; --glass: rgba(255, 255, 255, 0.05); --glass-border: rgba(255, 255, 255, 0.1);
+            --neon-c: #00e5ff; --neon-p: #d500f9; --text: #ffffff;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: var(--bg); color: var(--text); overflow-x: hidden; }
+
+        /* Neon Background Elements */
+        .orb { position: fixed; border-radius: 50%; filter: blur(120px); z-index: -1; opacity: 0.3; }
+        .orb-1 { width: 300px; height: 300px; background: var(--neon-c); top: 10%; left: 10%; }
+        .orb-2 { width: 400px; height: 400px; background: var(--neon-p); bottom: 10%; right: 10%; }
+
+        /* Reusable Components */
+        .glass {
+            background: var(--glass); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border); border-radius: 16px;
+        }
+        .btn {
+            padding: 12px 24px; border: none; border-radius: 25px; cursor: pointer; font-weight: bold;
+            transition: 0.3s; color: #fff; text-transform: uppercase; font-size: 14px; letter-spacing: 1px;
+        }
+        .btn-cyan { background: transparent; border: 1px solid var(--neon-c); color: var(--neon-c); box-shadow: 0 0 10px rgba(0,229,255,0.2); }
+        .btn-cyan:hover { background: var(--neon-c); color: #000; box-shadow: 0 0 20px var(--neon-c); transform: scale(1.05); }
+        .btn-purple { background: linear-gradient(45deg, var(--neon-p), #7b1fa2); box-shadow: 0 0 15px rgba(213,0,249,0.4); }
+        .btn-purple:hover { box-shadow: 0 0 30px var(--neon-p); transform: translateY(-2px); }
+        input { 
+            width: 100%; padding: 15px; margin-bottom: 15px; background: rgba(0,0,0,0.5); border: 1px solid var(--glass-border);
+            border-radius: 12px; color: #fff; outline: none; transition: 0.3s;
+        }
+        input:focus { border-color: var(--neon-c); box-shadow: 0 0 15px rgba(0,229,255,0.3); }
+
+        /* Header & Nav */
+        header { position: sticky; top: 0; z-index: 100; padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; border-radius: 0 0 20px 20px; }
+        .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: bold; color: var(--neon-c); text-shadow: 0 0 10px var(--neon-c); }
+        .brand img { height: 35px; border-radius: 50%; }
+        .hamburger { font-size: 24px; cursor: pointer; transition: 0.3s; }
+        .hamburger:hover { color: var(--neon-c); text-shadow: 0 0 10px var(--neon-c); }
+
+        /* Side Menu */
+        #side-menu { position: fixed; top: 0; left: -100%; width: 280px; height: 100vh; z-index: 200; transition: 0.4s ease-in-out; padding: 30px; display: flex; flex-direction: column; gap: 20px; }
+        #side-menu.open { left: 0; box-shadow: 10px 0 30px rgba(0,0,0,0.8); }
+        .close-menu { align-self: flex-end; font-size: 24px; cursor: pointer; }
+        .menu-link { background: none; border: none; color: #fff; text-align: left; font-size: 18px; padding: 10px 0; cursor: pointer; transition: 0.3s; border-bottom: 1px solid var(--glass-border); }
+        .menu-link:hover { color: var(--neon-c); padding-left: 10px; }
+        
+        /* Main Layout */
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; min-height: 70vh;}
+        .view-section { display: none; animation: fadeIn 0.4s; }
+        .view-section.active { display: block; }
+
+        /* Product Grid */
+        .search-bar { position: relative; margin-bottom: 30px; }
+        .search-bar input { border-radius: 30px; padding-left: 45px; }
+        .search-bar::before { content: '🔍'; position: absolute; left: 15px; top: 14px; font-size: 18px; }
+        
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 25px; }
+        .card { padding: 15px; text-align: center; display: flex; flex-direction: column; transition: 0.4s; position: relative; overflow: hidden; }
+        .card:hover { transform: translateY(-10px); box-shadow: 0 10px 40px rgba(0,229,255,0.2); border-color: var(--neon-c); }
+        .card img { width: 100%; height: 200px; object-fit: cover; border-radius: 12px; margin-bottom: 15px; }
+        .card h3 { font-size: 18px; margin-bottom: 10px; }
+        .card .price { color: var(--neon-p); font-size: 20px; font-weight: bold; text-shadow: 0 0 10px rgba(213,0,249,0.5); }
+        .card .real-price { color: #666; text-decoration: line-through; font-size: 14px; }
+        .card-btn { margin-top: 15px; }
+
+        /* Modals */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 300; display: none; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
+        .modal { width: 90%; max-width: 500px; padding: 30px; position: relative; max-height: 90vh; overflow-y: auto; }
+        .modal-close { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: var(--text); }
+        
+        /* Product Detail Modal */
+        #prod-img-modal { width: 100%; height: 250px; object-fit: cover; border-radius: 12px; margin-bottom: 20px; }
+        .action-row { display: flex; gap: 15px; margin-top: 20px; }
+        
+        /* Footer Accordions */
+        footer { margin-top: 50px; padding: 20px; border-radius: 20px 20px 0 0; }
+        details { margin-bottom: 10px; background: rgba(0,0,0,0.3); border-radius: 8px; border: 1px solid var(--glass-border); overflow: hidden; }
+        summary { padding: 15px; cursor: pointer; font-weight: bold; list-style: none; display: flex; justify-content: space-between; }
+        summary::after { content: '+'; color: var(--neon-c); }
+        details[open] summary::after { content: '-'; }
+        .details-content { padding: 15px; font-size: 14px; color: #bbb; border-top: 1px solid var(--glass-border); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <header class="glass">
+        <div class="hamburger" id="btn-menu">🍔</div>
+        <div class="brand">
+            <img id="head-logo" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="">
+            <span id="head-name">Loading...</span>
+        </div>
+        <div style="width: 24px;"></div>
+    </header>
+
+    <div id="side-menu" class="glass">
+        <div class="close-menu" id="btn-close-menu">❌</div>
+        <div id="user-info" style="color: var(--neon-c); font-weight: bold; margin-bottom: 20px; text-shadow: 0 0 10px var(--neon-c);"></div>
+        
+        <button class="menu-link nav-btn" data-target="view-home">🏠 Home / Products</button>
+        <button class="menu-link nav-btn auth-req" data-target="view-bookmarks">⭐ Bookmarks</button>
+        <button class="menu-link nav-btn auth-req" data-target="view-purchases">🛍️ Purchase History</button>
+        <button class="menu-link nav-btn" data-target="view-contact">📞 Contact Us</button>
+        
+        <div style="flex-grow: 1;"></div>
+        <button class="menu-link" id="btn-nav-login">🔑 Login / Signup</button>
+        <button class="menu-link hidden" id="btn-nav-logout">🚪 Logout</button>
+    </div>
+
+    <div class="container">
+        <!-- Products View -->
+        <div id="view-home" class="view-section active">
+            <div class="search-bar">
+                <input type="text" id="search-input" placeholder="Search futuristic gear...">
+            </div>
+            <div class="grid" id="product-grid"></div>
+        </div>
+
+        <!-- Bookmarks View -->
+        <div id="view-bookmarks" class="view-section">
+            <h2 style="margin-bottom: 20px; color: var(--neon-c);">Your Bookmarks</h2>
+            <div class="grid" id="bookmark-grid"></div>
+        </div>
+
+        <!-- Purchases View -->
+        <div id="view-purchases" class="view-section">
+            <h2 style="margin-bottom: 20px; color: var(--neon-p);">Purchase History</h2>
+            <div id="purchase-list"></div>
+        </div>
+
+        <!-- Contact View -->
+        <div id="view-contact" class="view-section">
+            <div class="glass" style="padding: 30px; max-width: 600px; margin: 0 auto; text-align: center;">
+                <h2 style="color: var(--neon-c); margin-bottom: 20px;">Contact Us</h2>
+                <h3 id="c-brand">...</h3>
+                <p style="color: #aaa; margin-bottom: 20px;" id="c-op">...</p>
+                <div style="text-align: left; line-height: 1.8;">
+                    <p>📍 <strong>Address:</strong> <span id="c-address">...</span></p>
+                    <p>🏙️ <strong>Location:</strong> <span id="c-csp">...</span></p>
+                    <p>📧 <strong>Email:</strong> <span id="c-email">...</span></p>
+                    <p>📞 <strong>Phone:</strong> <span id="c-phone">...</span></p>
+                </div>
+                <div style="margin-top: 25px; display: flex; justify-content: center; gap: 15px;">
+                    <a href="#" id="c-yt" target="_blank" class="btn btn-cyan" style="text-decoration:none;">▶ YouTube</a>
+                    <a href="#" id="c-tg" target="_blank" class="btn btn-cyan" style="text-decoration:none;">✈ Telegram</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals Overlay -->
+    <div class="modal-overlay" id="modal-overlay">
+        
+        <!-- Auth Modal -->
+        <div class="glass modal" id="modal-auth" style="display: none;">
+            <div class="modal-close" onclick="closeModal()">❌</div>
+            <h2 style="color: var(--neon-c); margin-bottom: 20px;" id="auth-title">Login</h2>
+            <input type="email" id="auth-email" placeholder="Email Address">
+            <input type="password" id="auth-pass" placeholder="Password">
+            <button class="btn btn-purple" style="width: 100%; margin-bottom: 15px;" id="btn-auth-action">Proceed</button>
+            <p style="text-align: center; font-size: 14px; cursor: pointer; color: var(--neon-c);" id="btn-toggle-auth">Need an account? Sign Up</p>
+        </div>
+
+        <!-- Product Detail Modal -->
+        <div class="glass modal" id="modal-product" style="display: none;">
+            <div class="modal-close" onclick="closeModal()">❌</div>
+            <img id="pd-img" src="" alt="Product">
+            <h2 id="pd-title" style="margin-bottom: 10px;">Title</h2>
+            <div style="margin-bottom: 15px;">
+                <span id="pd-disc" style="color: var(--neon-p); font-size: 24px; font-weight: bold; text-shadow: 0 0 10px rgba(213,0,249,0.5);"></span>
+                <span id="pd-real" style="color: #666; text-decoration: line-through; margin-left: 10px;"></span>
+            </div>
+            <p id="pd-desc" style="color: #ccc; font-size: 14px; line-height: 1.6;"></p>
+            <div class="action-row">
+                <button class="btn btn-purple" style="flex: 2;" id="btn-buy">⚡ BUY NOW</button>
+                <button class="btn btn-cyan" style="flex: 1;" id="btn-bookmark">⭐</button>
+            </div>
+        </div>
+
+        <!-- Checkout Modal -->
+        <div class="glass modal" id="modal-checkout" style="display: none;">
+            <div class="modal-close" onclick="closeModal()">❌</div>
+            <h2 style="color: var(--neon-c); margin-bottom: 10px;">Secure Checkout</h2>
+            <p style="margin-bottom: 20px; color: #aaa; font-size: 14px;">Please provide your details to proceed to payment.</p>
+            <input type="text" id="chk-name" placeholder="Full Name">
+            <input type="email" id="chk-email" placeholder="Email Address">
+            <input type="text" id="chk-phone" placeholder="Phone Number">
+            <button class="btn btn-purple" style="width: 100%;" id="btn-confirm-pay">Proceed to Payment 💳</button>
+        </div>
+    </div>
+
+    <!-- Footer Policies -->
+    <footer class="glass container" style="margin-bottom: 20px;">
+        <details>
+            <summary>Refund Policy</summary>
+            <div class="details-content">Refunds are processed within 7 working days. For digital goods, refunds are only applicable if the code is unredeemed.</div>
+        </details>
+        <details>
+            <summary>Terms & Conditions</summary>
+            <div class="details-content">By accessing this platform, you agree to our usage guidelines. Unauthorized redistribution of our products is strictly prohibited.</div>
+        </details>
+        <details>
+            <summary>Delivery Policy</summary>
+            <div class="details-content">Digital goods are delivered instantly to your registered email. Physical items ship within 3-5 business days.</div>
+        </details>
+        <details>
+            <summary>Privacy Policy</summary>
+            <div class="details-content">We respect your privacy. User data is encrypted and strictly used for processing transactions and platform improvements.</div>
+        </details>
+    </footer>
+
+    <!-- Firebase SDK Setup -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getDatabase, ref, set, get, onValue, push } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
+
+        <!-- ========== PASTE YOUR FIREBASE CONFIG HERE ========== -->
+        const firebaseConfig = {
+  apiKey: "AIzaSyAbSKd9wNR-ok_JB7utytO2Ub0pEM0u-T0",
+  authDomain: "super-store-4d386.firebaseapp.com",
+  databaseURL: "https://super-store-4d386-default-rtdb.firebaseio.com",
+  projectId: "super-store-4d386",
+  storageBucket: "super-store-4d386.firebasestorage.app",
+  messagingSenderId: "1088065612719",
+  appId: "1:1088065612719:web:be76d85c2bb5743da99d5a"
+};
+        <!-- ========== END FIREBASE CONFIG SECTION ========== -->
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        let currentUser = null;
+        let allProducts = {};
+        let currentViewingProduct = null;
+
+        // UI Logic - Menu
+        const sideMenu = document.getElementById('side-menu');
+        document.getElementById('btn-menu').onclick = () => sideMenu.classList.add('open');
+        document.getElementById('btn-close-menu').onclick = () => sideMenu.classList.remove('open');
+
+        // UI Logic - Navigation SPA
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.onclick = () => {
+                if(btn.classList.contains('auth-req') && !currentUser) {
+                    openAuthModal(); return;
+                }
+                document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+                document.getElementById(btn.dataset.target).classList.add('active');
+                sideMenu.classList.remove('open');
+                window.scrollTo(0,0);
+            }
+        });
+
+        // Modals Logic
+        const overlay = document.getElementById('modal-overlay');
+        window.closeModal = () => { overlay.style.display = 'none'; document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
+        function showModal(id) { overlay.style.display = 'flex'; document.getElementById(id).style.display = 'block'; }
+
+        // Auth Flow
+        let isLoginMode = true;
+        function openAuthModal() {
+            sideMenu.classList.remove('open');
+            isLoginMode = true;
+            document.getElementById('auth-title').innerText = "Login";
+            document.getElementById('btn-toggle-auth').innerText = "Need an account? Sign Up";
+            showModal('modal-auth');
+        }
+        
+        document.getElementById('btn-nav-login').onclick = openAuthModal;
+        document.getElementById('btn-nav-logout').onclick = () => { signOut(auth); sideMenu.classList.remove('open'); }
+        
+        document.getElementById('btn-toggle-auth').onclick = () => {
+            isLoginMode = !isLoginMode;
+            document.getElementById('auth-title').innerText = isLoginMode ? "Login" : "Sign Up";
+            document.getElementById('btn-toggle-auth').innerText = isLoginMode ? "Need an account? Sign Up" : "Have an account? Login";
+        };
+
+        document.getElementById('btn-auth-action').onclick = async () => {
+            const e = document.getElementById('auth-email').value;
+            const p = document.getElementById('auth-pass').value;
+            try {
+                if(isLoginMode) await signInWithEmailAndPassword(auth, e, p);
+                else await createUserWithEmailAndPassword(auth, e, p);
+                closeModal();
+            } catch(err) { alert(err.message); }
+        };
+
+        onAuthStateChanged(auth, user => {
+            currentUser = user;
+            if(user) {
+                document.getElementById('user-info').innerText = "Hello, " + user.email.split('@')[0];
+                document.getElementById('btn-nav-login').classList.add('hidden');
+                document.getElementById('btn-nav-logout').classList.remove('hidden');
+                loadUserData();
+            } else {
+                document.getElementById('user-info').innerText = "";
+                document.getElementById('btn-nav-login').classList.remove('hidden');
+                document.getElementById('btn-nav-logout').classList.add('hidden');
+                document.getElementById('view-home').classList.add('active');
+            }
+        });
+
+        // Load Global Data (Brand, Contact, Products)
+        onValue(ref(db, 'meta/brand'), snap => {
+            const d = snap.val(); if(!d) return;
+            document.getElementById('head-name').innerText = d.name;
+            if(d.logoUrl) document.getElementById('head-logo').src = d.logoUrl;
+        });
+
+        onValue(ref(db, 'meta/contact'), snap => {
+            const d = snap.val(); if(!d) return;
+            document.getElementById('c-brand').innerText = d.brandName || '';
+            document.getElementById('c-op').innerText = d.operator || '';
+            document.getElementById('c-csp').innerText = d.cityStatePin || '';
+            document.getElementById('c-address').innerText = d.address || '';
+            document.getElementById('c-email').innerText = d.email || '';
+            document.getElementById('c-phone').innerText = d.phone || '';
+            document.getElementById('c-yt').href = d.socialYoutube || '#';
+            document.getElementById('c-tg').href = d.socialTelegram || '#';
+        });
+
+        onValue(ref(db, 'products'), snap => {
+            allProducts = {};
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = '';
+            snap.forEach(child => {
+                const p = child.val();
+                p.id = child.key;
+                allProducts[p.id] = p;
+                renderProductCard(p, grid);
+            });
+        });
+
+        function renderProductCard(p, container) {
+            const div = document.createElement('div');
+            div.className = 'glass card';
+            div.innerHTML = `
+                <img src="${p.imageUrl}" alt="Img">
+                <h3>${p.title}</h3>
+                <div><span class="price">₹${p.discountedPrice}</span> <span class="real-price">₹${p.realPrice}</span></div>
+                <button class="btn btn-cyan card-btn" onclick="openProduct('${p.id}')">View Details</button>
+            `;
+            container.appendChild(div);
+        }
+
+        // Search Filter
+        document.getElementById('search-input').addEventListe
